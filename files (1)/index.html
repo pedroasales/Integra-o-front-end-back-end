@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Testando API Restful</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            padding: 40px 16px;
+            min-height: 100vh;
+        }
+
+        .container {
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+            padding: 32px;
+            width: 100%;
+            max-width: 520px;
+            height: fit-content;
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #1a1a2e;
+            margin-bottom: 24px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #e8eaf0;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #444;
+            margin-bottom: 5px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 0.95rem;
+            color: #222;
+            transition: border-color 0.2s;
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: #4a6fa5;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s, opacity 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.88;
+        }
+
+        .btn-get {
+            background-color: #4a6fa5;
+            color: #fff;
+        }
+
+        .btn-post {
+            background-color: #3a8a5e;
+            color: #fff;
+        }
+
+        .btn-delete {
+            background-color: #c0392b;
+            color: #fff;
+        }
+
+        .btn-list {
+            background-color: #7f5a9e;
+            color: #fff;
+        }
+
+        #resultado {
+            margin-top: 24px;
+            border-top: 1px solid #e8eaf0;
+            padding-top: 16px;
+        }
+
+        #resultado h2 {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        #resultado-conteudo {
+            font-size: 0.88rem;
+            color: #333;
+            background: #f7f8fa;
+            border: 1px solid #e0e3ea;
+            border-radius: 5px;
+            padding: 12px;
+            white-space: pre-wrap;
+            word-break: break-word;
+            min-height: 48px;
+            line-height: 1.6;
+        }
+
+        .msg-erro {
+            color: #c0392b;
+            font-weight: 500;
+        }
+
+        .msg-ok {
+            color: #27ae60;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Testando API Restful</h1>
+
+    <div class="form-group">
+        <label for="cep">CEP</label>
+        <input type="text" id="cep" placeholder="Ex: 38400100">
+    </div>
+
+    <div class="form-group">
+        <label for="rua">Rua:</label>
+        <input type="text" id="rua" placeholder="">
+    </div>
+
+    <div class="form-group">
+        <label for="bairro">Bairro:</label>
+        <input type="text" id="bairro" placeholder="">
+    </div>
+
+    <div class="form-group">
+        <label for="cidade">Cidade:</label>
+        <input type="text" id="cidade" placeholder="">
+    </div>
+
+    <div class="btn-group">
+        <button class="btn-get" onclick="buscarPorCep()">Buscar endereço pelo CEP (GET)</button>
+        <button class="btn-post" onclick="criarEndereco()">Criar novo (POST)</button>
+        <button class="btn-delete" onclick="apagarPorCep()">Apagar pelo CEP (DELETE)</button>
+        <button class="btn-list" onclick="listarTodos()">Listar todos os endereços</button>
+    </div>
+
+    <div id="resultado">
+        <h2>Resultado</h2>
+        <div id="resultado-conteudo">Nenhuma operação realizada ainda.</div>
+    </div>
+</div>
+
+<script>
+    const BASE_URL = 'http://localhost:8080';
+
+    function exibir(conteudo, tipo) {
+        const el = document.getElementById('resultado-conteudo');
+        el.className = tipo === 'erro' ? 'msg-erro' : (tipo === 'ok' ? 'msg-ok' : '');
+        el.textContent = conteudo;
+    }
+
+    function formatarJSON(obj) {
+        return JSON.stringify(obj, null, 2);
+    }
+
+    async function buscarPorCep() {
+        const cep = document.getElementById('cep').value.trim();
+        if (!cep) {
+            exibir('Por favor, informe o CEP.', 'erro');
+            return;
+        }
+        try {
+            const resp = await fetch(`${BASE_URL}/address/${cep}`);
+            if (resp.ok) {
+                const data = await resp.json();
+                document.getElementById('rua').value = data.rua;
+                document.getElementById('bairro').value = data.bairro;
+                document.getElementById('cidade').value = data.cidade;
+                exibir(formatarJSON(data), '');
+            } else if (resp.status === 404) {
+                exibir('CEP não encontrado (404).', 'erro');
+            } else {
+                exibir(`Erro na requisição: ${resp.status}`, 'erro');
+            }
+        } catch (e) {
+            exibir('Erro ao conectar com a API. Verifique se o servidor está rodando.', 'erro');
+        }
+    }
+
+    async function criarEndereco() {
+        const cep = document.getElementById('cep').value.trim();
+        const rua = document.getElementById('rua').value.trim();
+        const bairro = document.getElementById('bairro').value.trim();
+        const cidade = document.getElementById('cidade').value.trim();
+
+        if (!cep || !rua || !bairro || !cidade) {
+            exibir('Preencha todos os campos antes de criar.', 'erro');
+            return;
+        }
+
+        const novoEndereco = { cep, rua, bairro, cidade };
+
+        try {
+            const resp = await fetch(`${BASE_URL}/address`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(novoEndereco)
+            });
+            if (resp.ok) {
+                exibir('Endereço criado com sucesso!', 'ok');
+            } else {
+                exibir(`Erro ao criar endereço: ${resp.status}`, 'erro');
+            }
+        } catch (e) {
+            exibir('Erro ao conectar com a API. Verifique se o servidor está rodando.', 'erro');
+        }
+    }
+
+    async function apagarPorCep() {
+        const cep = document.getElementById('cep').value.trim();
+        if (!cep) {
+            exibir('Por favor, informe o CEP para apagar.', 'erro');
+            return;
+        }
+        try {
+            const resp = await fetch(`${BASE_URL}/address/${cep}`, {
+                method: 'DELETE'
+            });
+            if (resp.ok) {
+                exibir(`Endereço com CEP "${cep}" removido com sucesso.`, 'ok');
+                document.getElementById('rua').value = '';
+                document.getElementById('bairro').value = '';
+                document.getElementById('cidade').value = '';
+            } else if (resp.status === 404) {
+                exibir('CEP não encontrado (404).', 'erro');
+            } else {
+                exibir(`Erro ao apagar: ${resp.status}`, 'erro');
+            }
+        } catch (e) {
+            exibir('Erro ao conectar com a API. Verifique se o servidor está rodando.', 'erro');
+        }
+    }
+
+    async function listarTodos() {
+        try {
+            const resp = await fetch(`${BASE_URL}/address`);
+            if (resp.ok) {
+                const data = await resp.json();
+                if (data.length === 0) {
+                    exibir('Nenhum endereço cadastrado.', '');
+                } else {
+                    exibir(formatarJSON(data), '');
+                }
+            } else {
+                exibir(`Erro ao listar endereços: ${resp.status}`, 'erro');
+            }
+        } catch (e) {
+            exibir('Erro ao conectar com a API. Verifique se o servidor está rodando.', 'erro');
+        }
+    }
+</script>
+
+</body>
+</html>
